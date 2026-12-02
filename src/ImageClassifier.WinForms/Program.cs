@@ -1,3 +1,4 @@
+using ImageClassifier.Core;
 using ImageClassifier.WinForms.Forms;
 using ImageClassifier.WinForms.Platform;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,7 @@ internal static class Program
 
         try
         {
-            using ServiceProvider servisler = ServisleriKur(gunlukcu, UygulamaYollari.ModelKlasoru());
+            using ServiceProvider servisler = ServisleriKur(gunlukcu, UygulamaYollari.ModelKlasoru(), UygulamaYollari.GecmisDosyasi());
             Application.Run(servisler.GetRequiredService<AnaForm>());
         }
         catch (Exception hata) when (!DerlemeModu.HataAyiklamaMi)   // Debug'da debugger dursun
@@ -43,12 +44,13 @@ internal static class Program
 
     // ================= DI KURULUMU (hepsi Singleton) =================
     // internal: smoke testleri ayni kayitlarla container'i kurabilsin.
-    internal static ServiceProvider ServisleriKur(IGunlukcu gunlukcu, string modelKlasoru)
+    internal static ServiceProvider ServisleriKur(IGunlukcu gunlukcu, string modelKlasoru, string gecmisDosyasi)
     {
         var servisler = new ServiceCollection();
 
         servisler.AddSingleton(gunlukcu);
         servisler.AddSingleton(new ModelKaynagi(modelKlasoru));
+        servisler.AddSingleton(new GecmisDeposu(gecmisDosyasi));
         servisler.AddSingleton<AnaForm>();
 
         return servisler.BuildServiceProvider(new ServiceProviderOptions

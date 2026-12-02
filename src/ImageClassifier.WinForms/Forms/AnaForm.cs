@@ -7,8 +7,10 @@ namespace ImageClassifier.WinForms.Forms;
 // Ana pencere, iki sekme:
 //  "Resim": solda secilen resim (PictureBox), sagda tahmin (kategori + guven), tum kategorilerin olasilik cubuklari (O2)
 //           ve model bilgisi (test dogrulugu, egitim ortami: models\egitim-raporu.json'dan).
-//  "Sonuçlar": bu oturumdaki tum tahminler (tek tek ve klasorden toplu, O3) tabloda; CSV'ye kaydet (O4).
-//           Satira cift tiklayinca resim ve skorlari "Resim" sekmesinde acilir.
+//  "Sonuçlar": tahmin gecmisi (tek tek ve klasorden toplu, O3) tabloda; CSV'ye kaydet (O4).
+//           Gecmis %LocalAppData%\ImageClassifier\gecmis.json'da kalici (Ali karari 02.12): acilista yuklenir,
+//           en fazla 1000 kayit, asilinca en eskiler silinir. Satira cift tiklayinca resim (orijinal dosyadan) ve
+//           kayitli skorlar "Resim" sekmesinde acilir.
 // Model pencere acildiktan sonra arka planda yuklenir. Tahminler arka planda calisir, pencere donmaz.
 // Model 5 cicek + "Diğer" bilir; guven %80'in altindaysa tahminin yaninda "Emin değil" uyarisi cikar (Ali karari 02.12:
 // veri setinde olmayan bir cicek (spirea) %94,7 ile "Karahindiba" sanilmisti).
@@ -16,6 +18,10 @@ internal sealed class AnaForm : Form
 {
     private readonly ModelKaynagi _modelKaynagi;
     private readonly IGunlukcu _gunlukcu;
+    private readonly GecmisDeposu _gecmis;
+    private readonly SemaphoreSlim _kayitKilidi = new(1, 1);   // ayni anda tek yazma
+    private bool _gecmisKapali;          // dosya acilista okunamadiysa uzerine yazilmaz (eski gecmis kaybolmasin)
+    private bool _kayitHatasiGosterildi; // ardisik kayit hatalarinda mesaj kutusu bir kez
     private ResimSiniflandirici? _siniflandirici;
     private CancellationTokenSource? _topluIptal;
     private readonly List<TopluSonuc> _sonuclar = [];
@@ -48,16 +54,17 @@ internal sealed class AnaForm : Form
     private readonly Button _klasorTahmin = Buton("Klasörü Tahmin Et...");
     private readonly Button _iptal = Buton("İptal");
     private readonly Button _csvKaydet = Buton("CSV olarak kaydet...");
-    private readonly Button _temizle = Buton("Listeyi temizle");
+    private readonly Button _temizle = Buton("Geçmişi temizle");
     private readonly ProgressBar _ilerleme = new() { Dock = DockStyle.Fill, Visible = false };
 
     // Durum cubugu
     private readonly ToolStripStatusLabel _durum = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     private readonly ToolStripStatusLabel _sure = new();
 
-    public AnaForm(ModelKaynagi modelKaynagi, IGunlukcu gunlukcu)
+    public AnaForm(ModelKaynagi modelKaynagi, GecmisDeposu gecmis, IGunlukcu gunlukcu)
     {
         _modelKaynagi = modelKaynagi;
+        _gecmis = gecmis;
         _gunlukcu = gunlukcu;
 
         Text = "ImageClassifier — ML.NET ile Çiçek Sınıflandırma";
@@ -79,8 +86,12 @@ internal sealed class AnaForm : Form
         IslemleriAc(false);
         Load += (_, _) => { EkranaSigdir(this); SagPaneliBoyutla(); };
         Resize += (_, _) => SagPaneliBoyutla();
-        Shown += async (_, _) => await ModeliYukleAsync();
-        FormClosing += (_, _) => _topluIptal?.Cancel();
+        Shown += async (_, _) =>
+        {
+            await GecmisiYukleAsync();
+            await ModeliYukleAsync();
+        };
+        FormClosing += (_, _) => KapanirkenKaydet();
         FormClosed += (_, _) => _siniflandirici?.Dispose();
     }
 
@@ -143,7 +154,7 @@ internal sealed class AnaForm : Form
         _klasorTahmin.Click += async (_, _) => await KlasoruTahminEtAsync();
         _iptal.Click += (_, _) => _topluIptal?.Cancel();
         _csvKaydet.Click += (_, _) => CsvKaydet();
-        _temizle.Click += (_, _) => { _sonuclar.Clear(); _tablo.Rows.Clear(); DugmeleriGuncelle(); };
+        _temizle.Click += async (_, _) => await GecmisiTemizleAsync();
 
         var sayfa = new TabPage("Sonuçlar");
         sayfa.Controls.Add(_tablo);
@@ -270,6 +281,7 @@ internal sealed class AnaForm : Form
             ResmiGoster(yol);
             TahminiGoster(tahmin);
             SonucEkle(new TopluSonuc(yol, tahmin, null, DateTimeOffset.Now));
+            await GecmisiKaydetAsync();
             DurumuGoster($"{Path.GetFileName(yol)}: {tahmin.Kategori} (%{tahmin.Guven * 100:0.0})" + (tahmin.EminDegil ? " — ⚠ emin değil" : ""), hata: false);
             _sure.Text = $"tahmin {sure.ElapsedMilliseconds} ms";
             _gunlukcu.Bilgi($"Tahmin: {tahmin.Kategori} %{tahmin.Guven * 100:0.0}, {sure.ElapsedMilliseconds} ms.");
@@ -291,10 +303,13 @@ internal sealed class AnaForm : Form
     // Ikisi de acamazsa tahmin yine gosterilir, onizleme yerine bilgi yazilir.
     private void ResmiGoster(string yol)
     {
-        Image? yeni = GdiIleAc(yol) ?? SkiaIleAc(yol);
+        bool dosyaVar = File.Exists(yol);
+        Image? yeni = dosyaVar ? GdiIleAc(yol) ?? SkiaIleAc(yol) : null;
         if (yeni is null)
         {
-            _resimYok.Text = $"Önizleme gösterilemiyor ({Path.GetExtension(yol)}), tahmin yapıldı.";
+            _resimYok.Text = dosyaVar
+                ? $"Önizleme gösterilemiyor ({Path.GetExtension(yol)}), tahmin yapıldı."
+                : $"Resim dosyası artık yerinde değil (taşınmış ya da silinmiş):\n{Path.GetFileName(yol)}\n\nKayıtlı tahmin sağda gösteriliyor.";
         }
         Image? eski = _resimKutusu.Image;
         _resimKutusu.Image = yeni;
@@ -360,7 +375,8 @@ internal sealed class AnaForm : Form
         _uyari.Visible = _uyari.Text.Length > 0;
         foreach ((Label ad, ProgressBar cubuk, Label yuzde) in _skorSatirlari)
         {
-            float olasilik = tahmin.Skorlar.First(s => s.Kategori == ad.Text).Olasilik;
+            // Gecmisteki kayit baska bir modelle (farkli kategorilerle) yapilmis olabilir: olmayan kategori 0.
+            float olasilik = tahmin.Skorlar.FirstOrDefault(s => s.Kategori == ad.Text)?.Olasilik ?? 0f;
             cubuk.Value = Math.Clamp((int)Math.Round(olasilik * 1000), 0, 1000);
             yuzde.Text = $"%{olasilik * 100:0.0}";
             bool enYuksek = ad.Text == tahmin.Kategori;
@@ -433,11 +449,24 @@ internal sealed class AnaForm : Form
             _ilerleme.Visible = false;
             IslemleriAc(true);
         }
+        await GecmisiKaydetAsync();   // toplu tahminde her resimde degil, sonda bir kez (iptal edilse de)
     }
 
-    private void SonucEkle(TopluSonuc sonuc)
+    private void SonucEkle(TopluSonuc sonuc, bool kaydir = true)
     {
         _sonuclar.Add(sonuc);
+        if (_sonuclar.Count > GecmisDeposu.EnFazlaKayit)
+        {
+            // Sinir asildi: en eski kayit listeden ve tablodan silinir (tablo kullanici tarafindan siralanmis olabilir,
+            // bu yuzden satir sirayla degil kaydin kendisiyle bulunur).
+            TopluSonuc enEski = _sonuclar[0];
+            _sonuclar.RemoveAt(0);
+            DataGridViewRow? eskiSatir = _tablo.Rows.Cast<DataGridViewRow>().FirstOrDefault(r => ReferenceEquals(r.Tag, enEski));
+            if (eskiSatir is not null)
+            {
+                _tablo.Rows.Remove(eskiSatir);
+            }
+        }
         int satir = _tablo.Rows.Add(
             sonuc.DosyaYolu,
             sonuc.Tahmin?.Kategori ?? "",
@@ -450,7 +479,10 @@ internal sealed class AnaForm : Form
         {
             _tablo.Rows[satir].DefaultCellStyle.ForeColor = Color.Firebrick;
         }
-        _tablo.FirstDisplayedScrollingRowIndex = satir;
+        if (kaydir)
+        {
+            _tablo.FirstDisplayedScrollingRowIndex = satir;
+        }
         DugmeleriGuncelle();
     }
 
@@ -490,6 +522,124 @@ internal sealed class AnaForm : Form
         }
     }
 
+    // ============================ Gecmis (kalici) ============================
+
+    private async Task GecmisiYukleAsync()
+    {
+        GecmisYuklemesi yuklenen;
+        try
+        {
+            yuklenen = await Task.Run(_gecmis.Yukle);
+        }
+        catch (KayitHatasi hata)
+        {
+            // Okunamadi (izin, kilit): bu oturumda gecmis dosyasina yazilmaz, eski gecmis korunur.
+            _gecmisKapali = true;
+            _gunlukcu.Hata(hata, "Tahmin gecmisi okunamadi; bu oturumda kaydedilmeyecek.");
+            Uyar(hata.Message + "\n\nBu oturumdaki tahminler geçmişe kaydedilmeyecek (eski geçmiş korunuyor).", MessageBoxIcon.Warning);
+            return;
+        }
+        if (yuklenen.BozukYedek is not null)
+        {
+            _gunlukcu.Uyari($"Tahmin gecmisi bozuktu, kenara alindi: {Path.GetFileName(yuklenen.BozukYedek)}");
+            Uyar($"Tahmin geçmişi dosyası bozuktu; silinmedi, şu adla kenara alındı:\n{yuklenen.BozukYedek}\n\nGeçmiş boş başlıyor.",
+                MessageBoxIcon.Warning);
+        }
+        _tablo.SuspendLayout();
+        foreach (TopluSonuc sonuc in yuklenen.Sonuclar)
+        {
+            SonucEkle(sonuc, kaydir: false);
+        }
+        _tablo.ResumeLayout();
+        if (_tablo.Rows.Count > 0)
+        {
+            _tablo.FirstDisplayedScrollingRowIndex = _tablo.Rows.Count - 1;
+        }
+        _gunlukcu.Bilgi($"Tahmin gecmisi yuklendi: {yuklenen.Sonuclar.Count} kayit.");
+    }
+
+    private async Task GecmisiKaydetAsync()
+    {
+        if (_gecmisKapali || IsDisposed)   // pencere kapandiysa kapanis kaydi zaten yapildi
+        {
+            return;
+        }
+        TopluSonuc[] anlik = [.. _sonuclar];
+        await _kayitKilidi.WaitAsync();
+        try
+        {
+            await Task.Run(() => _gecmis.Kaydet(anlik));
+            _kayitHatasiGosterildi = false;
+        }
+        catch (KayitHatasi hata)
+        {
+            // Kayitlar bellekte kalir; bir sonraki tahminde yeniden denenir.
+            _gunlukcu.Hata(hata, "Tahmin gecmisi kaydedilemedi.");
+            DurumuGoster("✗ Tahmin geçmişi kaydedilemedi (sonuçlar listede duruyor)", hata: true);
+            if (!_kayitHatasiGosterildi)
+            {
+                _kayitHatasiGosterildi = true;
+                Uyar(hata.Message, MessageBoxIcon.Error);
+            }
+        }
+        finally
+        {
+            _kayitKilidi.Release();
+        }
+    }
+
+    private async Task GecmisiTemizleAsync()
+    {
+        if (MessageBox.Show(this, $"Tahmin geçmişindeki {_sonuclar.Count} kaydın hepsi silinsin mi? Bu geri alınamaz.\n" +
+                "(Resim dosyalarınıza dokunulmaz.)", "ImageClassifier", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        {
+            return;
+        }
+        _sonuclar.Clear();
+        _tablo.Rows.Clear();
+        DugmeleriGuncelle();
+        await _kayitKilidi.WaitAsync();
+        try
+        {
+            await Task.Run(_gecmis.Temizle);
+            DurumuGoster("✓ Tahmin geçmişi temizlendi", hata: false);
+            _gunlukcu.Bilgi("Tahmin gecmisi temizlendi.");
+        }
+        catch (KayitHatasi hata)
+        {
+            _gunlukcu.Hata(hata, "Tahmin gecmisi temizlenemedi.");
+            Uyar(hata.Message, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _kayitKilidi.Release();
+        }
+    }
+
+    // Kapanista: toplu tahmin suruyorsa durdurulur, o ana kadarki sonuclar beklemeden (senkron) yazilir.
+    // Suren bir yazma varsa en cok 3 sn beklenir.
+    private void KapanirkenKaydet()
+    {
+        _topluIptal?.Cancel();
+        if (_gecmisKapali || !_kayitKilidi.Wait(TimeSpan.FromSeconds(3)))
+        {
+            return;
+        }
+        try
+        {
+            _gecmis.Kaydet([.. _sonuclar]);
+        }
+        catch (KayitHatasi hata)
+        {
+            _gunlukcu.Hata(hata, "Kapanista tahmin gecmisi kaydedilemedi.");
+        }
+        finally
+        {
+            _kayitKilidi.Release();
+        }
+    }
+
     // ============================ Yardimcilar ============================
 
     private void IslemleriAc(bool acik)
@@ -498,14 +648,13 @@ internal sealed class AnaForm : Form
         _resimSec.Enabled = hazir;
         _klasorTahmin.Enabled = hazir;
         _iptal.Enabled = false;
-        _temizle.Enabled = hazir;
         DugmeleriGuncelle();
     }
 
     private void DugmeleriGuncelle()
     {
         _csvKaydet.Enabled = _siniflandirici is not null && _sonuclar.Count > 0 && _topluIptal is null;
-        _temizle.Enabled = _siniflandirici is not null && _sonuclar.Count > 0 && _topluIptal is null;
+        _temizle.Enabled = _sonuclar.Count > 0 && _topluIptal is null && !_gecmisKapali;
     }
 
     private void DurumuGoster(string metin, bool hata)
