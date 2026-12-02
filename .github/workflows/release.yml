@@ -1,0 +1,42 @@
+# CD: "v" ile baslayan bir etiket (ornek v1.0.0) gonderilince:
+# test et -> yayinla -> Inno Setup ile kurulum exe'si -> GitHub Release'e yukle (ImageClassifier-Kurulum-*.exe).
+# Testler gecmeden kurulum yayinlanmaz (adimlar sirali).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # Release olusturup dosya yukleyebilmek icin
+
+jobs:
+  kurulumu-yayinla:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Birim testleri
+        run: dotnet test tests/ImageClassifier.UnitTests -c Release
+
+      # Exe acilip modeli yukluyor mu, DI tam mi: kontrol edilmeden kurulum yayinlanmaz.
+      - name: Smoke testleri
+        run: dotnet test tests/ImageClassifier.SmokeTests -c Release --logger "console;verbosity=detailed"
+
+      # Inno Setup yeni Windows sunucu imajlarinda hazir gelmiyor; her seferinde kurulur.
+      - name: Inno Setup kur
+        run: choco install innosetup --no-progress -y
+
+      # Yerelde kullanilan betigin aynisi: yayinlar, model + ResNet18 dahil gerekli dosyalari kontrol eder, kurulumu derler.
+      - name: Yayinla ve kurulum exe'sini derle
+        shell: pwsh
+        run: ./installer/kurulum-olustur.ps1
+
+      - name: GitHub Release'e yukle
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer/Output/*.exe
