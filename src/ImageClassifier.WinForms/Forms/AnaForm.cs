@@ -286,18 +286,13 @@ internal sealed class AnaForm : Form
         }
     }
 
-    // PictureBox icin resim: dosya kilitlenmesin diye bellege okunur. GDI+ bazi bicimleri (webp) gosteremez;
-    // o zaman tahmin yine yapilir, onizleme yerine bilgi yazilir.
+    // PictureBox icin resim: dosya kilitlenmesin diye bellege okunur. GDI+ webp/avif gibi bicimleri
+    // (uzantisi .jpg olsa bile) acamaz; o zaman tahminde kullanilan SkiaSharp cozucusuyle acilir.
+    // Ikisi de acamazsa tahmin yine gosterilir, onizleme yerine bilgi yazilir.
     private void ResmiGoster(string yol)
     {
-        Image? yeni = null;
-        try
-        {
-            using var akis = new MemoryStream(File.ReadAllBytes(yol));
-            using var okunan = Image.FromStream(akis);
-            yeni = new Bitmap(okunan);
-        }
-        catch (Exception hata) when (hata is ArgumentException or OutOfMemoryException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
+        Image? yeni = GdiIleAc(yol) ?? SkiaIleAc(yol);
+        if (yeni is null)
         {
             _resimYok.Text = $"Önizleme gösterilemiyor ({Path.GetExtension(yol)}), tahmin yapıldı.";
         }
@@ -306,6 +301,51 @@ internal sealed class AnaForm : Form
         eski?.Dispose();
         _resimKutusu.Visible = yeni is not null;
         _resimYok.Visible = yeni is null;
+    }
+
+    private Image? GdiIleAc(string yol)
+    {
+        try
+        {
+            using var akis = new MemoryStream(File.ReadAllBytes(yol));
+            using var okunan = Image.FromStream(akis);
+            return new Bitmap(okunan);
+        }
+        catch (Exception hata) when (hata is ArgumentException or OutOfMemoryException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
+        {
+            return null;
+        }
+    }
+
+    private Image? SkiaIleAc(string yol)
+    {
+        try
+        {
+            using var resim = Microsoft.ML.Data.MLImage.CreateFromFile(yol);
+            byte[] bgr = resim.GetBGRPixels;
+            var bitmap = new Bitmap(resim.Width, resim.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            var alan = bitmap.LockBits(new Rectangle(0, 0, resim.Width, resim.Height),
+                System.Drawing.Imaging.ImageLockMode.WriteOnly, bitmap.PixelFormat);
+            try
+            {
+                int satir = resim.Width * 3; // GDI+ satirlari 4 bayta hizalar; satir satir kopyalanir.
+                for (int y = 0; y < resim.Height; y++)
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(bgr, y * satir, alan.Scan0 + y * alan.Stride, satir);
+                }
+            }
+            finally
+            {
+                bitmap.UnlockBits(alan);
+            }
+            _gunlukcu.Bilgi($"Önizleme GDI+ ile açılamadı, SkiaSharp ile açıldı ({Path.GetExtension(yol)}).");
+            return bitmap;
+        }
+        catch (Exception hata) when (hata is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OutOfMemoryException)
+        {
+            _gunlukcu.Uyari($"Önizleme açılamadı ({Path.GetExtension(yol)}): {hata.GetType().Name}");
+            return null;
+        }
     }
 
     private void TahminiGoster(Tahmin tahmin)
