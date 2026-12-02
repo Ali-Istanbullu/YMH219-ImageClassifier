@@ -1,19 +1,20 @@
 {
-  "tarih": "2026-12-02T11:58:52.7672777+03:00",
+  "tarih": "2026-12-02T12:53:59.3557813+03:00",
   "kategoriler": [
     "Ayçiçeği",
+    "Diğer",
     "Gül",
     "Karahindiba",
     "Lale",
     "Papatya"
   ],
-  "egitimResmi": 2935,
-  "testResmi": 735,
+  "egitimResmi": 3625,
+  "testResmi": 908,
   "testOrani": 0.2,
   "tohum": 1,
-  "mikroDogruluk": 0.8952380952380953,
-  "makroDogruluk": 0.8934337114110736,
-  "logKayip": 0.40869079245840056,
+  "mikroDogruluk": 0.9107929515418502,
+  "makroDogruluk": 0.9085138226113476,
+  "logKayip": 0.35288452459787084,
   "siniflar": [
     {
       "kategori": "Ayçiçeği",
@@ -22,10 +23,16 @@
       "duyarlilik": 0.9071428571428571
     },
     {
+      "kategori": "Diğer",
+      "testResmi": 173,
+      "dogru": 164,
+      "duyarlilik": 0.9479768786127167
+    },
+    {
       "kategori": "Gül",
       "testResmi": 128,
-      "dogru": 110,
-      "duyarlilik": 0.859375
+      "dogru": 113,
+      "duyarlilik": 0.8828125
     },
     {
       "kategori": "Karahindiba",
@@ -36,8 +43,8 @@
     {
       "kategori": "Lale",
       "testResmi": 160,
-      "dogru": 137,
-      "duyarlilik": 0.85625
+      "dogru": 139,
+      "duyarlilik": 0.86875
     },
     {
       "kategori": "Papatya",
@@ -49,41 +56,54 @@
   "karisiklikMatrisi": [
     [
       127,
+      0,
       3,
       2,
-      4,
-      4
+      5,
+      3
     ],
     [
-      2,
-      110,
       0,
-      14,
+      164,
+      5,
+      2,
+      2,
+      0
+    ],
+    [
+      1,
+      0,
+      113,
+      0,
+      12,
       2
     ],
     [
       2,
+      0,
       0,
       169,
       3,
       6
     ],
     [
-      4,
-      13,
+      5,
+      2,
+      9,
       1,
-      137,
-      5
+      139,
+      4
     ],
     [
       2,
+      1,
       2,
-      3,
+      2,
       5,
       115
     ]
   ],
-  "egitimSuresiSn": 295.4132983,
+  "egitimSuresiSn": 384.8512152,
   "islemci": "AMD Athlon Silver 7120U with Radeon Graphics",
   "cekirdek": 2,
   "isletimSistemi": "Microsoft Windows 10.0.19045"
