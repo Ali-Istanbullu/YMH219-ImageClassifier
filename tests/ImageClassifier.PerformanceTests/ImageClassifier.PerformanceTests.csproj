@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Performans testleri: model yukleme, tek tahmin (kucuk ve 12 MP resim), klasor toplu tahmin, tahmin gecmisi.
+       Sadece OLCER, uygulama kodunu degistirmez. Olculen sayilar ciktiya yazilir; esikler gelistirici bilgisayarinda
+       olculen degerlere gore. CI'da build'i kirmaz (bulut sunucusunun hizi degisken). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ImageClassifier.Core\ImageClassifier.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Ornek resimler birim testlerinden baglanir (kopya yok; atiflar orada KAYNAKLAR.txt'de). -->
+  <ItemGroup>
+    <None Include="..\ImageClassifier.UnitTests\Resimler\*.jpg" Link="Resimler\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
