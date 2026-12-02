@@ -32,10 +32,11 @@ public static class VeriSeti
 
     // "Diger" sinifi: Caltech-101 klasorunden (101_ObjectCategories) her kategoriden en cok 8 resim; cicek olan
     // nilufer (lotus) ve su zambagi (water_lilly) kategorilerinin TAMAMI (modelin baska cicekleri de "Diger"
-    // gormesi icin). Haric: sunflower (bizim Aycicegi ile cakisir), Faces/Faces_easy (kisi yuzleri),
+    // gormesi icin) ve BACKGROUND_Google'in TAMAMI (468 daginik/rastgele sahne; oda gibi kalabalik resimler icin,
+    // Ali'nin denemesi 02.12: kitaplikli oda %39 "Gul" denmisti). Haric: sunflower (bizim Aycicegi ile cakisir), Faces/Faces_easy (kisi yuzleri),
     // garfield/snoopy (telifli karakterler).
     public static readonly string[] DigerHaric = ["sunflower", "Faces", "Faces_easy", "garfield", "snoopy"];
-    public static readonly string[] DigerTumu = ["lotus", "water_lilly"];
+    public static readonly string[] DigerTumu = ["lotus", "water_lilly", "BACKGROUND_Google"];
     public const int DigerKategoriBasina = 8;
 
     public static IReadOnlyList<EtiketliResim> DigerOku(string klasor, int tohum)

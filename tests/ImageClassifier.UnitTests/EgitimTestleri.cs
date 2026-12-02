@@ -95,14 +95,15 @@ public sealed class EgitimTestleri
         }
     }
 
-    // "Diger": her kategoriden en cok 8, nilufer/su zambagi tamami, haric tutulanlar hic; tekrarlanabilir.
+    // "Diger": her kategoriden en cok 8; nilufer, su zambagi ve arka plan resimlerinin tamami; haric tutulanlar hic;
+    // tekrarlanabilir.
     [TestMethod]
     public void DigerOku_KategoriBasinaSinir_HaricTutulanlarYok()
     {
         string klasor = TestOrtami.GeciciKlasor();
         try
         {
-            foreach ((string ad, int adet) in new[] { ("chair", 20), ("lotus", 12), ("sunflower", 5), ("Faces", 5), ("cup", 3) })
+            foreach ((string ad, int adet) in new[] { ("chair", 20), ("lotus", 12), ("BACKGROUND_Google", 15), ("sunflower", 5), ("Faces", 5), ("cup", 3) })
             {
                 Directory.CreateDirectory(Path.Combine(klasor, ad));
                 for (int i = 0; i < adet; i++)
@@ -116,6 +117,7 @@ public sealed class EgitimTestleri
             Assert.IsTrue(diger.All(r => r.Kategori == KategoriAdlari.Diger));
             Assert.AreEqual(8, diger.Count(r => r.Yol.Contains("chair")));
             Assert.AreEqual(12, diger.Count(r => r.Yol.Contains("lotus")));
+            Assert.AreEqual(15, diger.Count(r => r.Yol.Contains("BACKGROUND_Google")));
             Assert.AreEqual(3, diger.Count(r => r.Yol.Contains("cup")));
             Assert.IsFalse(diger.Any(r => r.Yol.Contains("sunflower") || r.Yol.Contains("Faces")));
             CollectionAssert.AreEqual(diger.ToList(), VeriSeti.DigerOku(klasor, 1).ToList());
