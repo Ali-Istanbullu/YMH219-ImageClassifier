@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Smoke testleri: "uygulama gercekten calisiyor mu?"
+       - DI kayitlari eksiksiz mi; cikti klasorundeki gercek model + ResNet18 ile tahmin yapiliyor mu
+       - Exe acilip modeli yukluyor ve duzgun kapaniyor mu (her Windows'ta, CI dahil)
+       - Model yokken / gecmis dosyasi bozukken exe cokmeden aciliyor mu -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ImageClassifier.WinForms\ImageClassifier.WinForms.csproj" />
+  </ItemGroup>
+
+  <!-- Ornek resimler birim testlerinden baglanir (kopya yok; atiflar orada KAYNAKLAR.txt'de). -->
+  <ItemGroup>
+    <None Include="..\ImageClassifier.UnitTests\Resimler\*.jpg" Link="Resimler\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
