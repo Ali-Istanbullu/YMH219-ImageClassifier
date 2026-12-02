@@ -4,7 +4,15 @@ namespace ImageClassifier.Core;
 public sealed record KategoriSkoru(string Kategori, float Olasilik);
 
 // Tek resmin tahmini: en olasi kategori, o kategorinin olasiligi (guven) ve tum kategoriler (buyukten kucuge).
-public sealed record Tahmin(string Kategori, float Guven, IReadOnlyList<KategoriSkoru> Skorlar);
+// EminDegil: guven esigin altinda; tahmin yine gosterilir ama yaninda uyari olur.
+public sealed record Tahmin(string Kategori, float Guven, IReadOnlyList<KategoriSkoru> Skorlar)
+{
+    // Ali karari (02.12), test kumesinde olculdu: %80 esikte yanlis tahminlerin %51'i isaretlenir,
+    // dogru tahminlerin %6,8'i gereksiz uyari alir (908 test resmi, 6 sinif).
+    public const float EminlikEsigi = 0.80f;
+
+    public bool EminDegil => Guven < EminlikEsigi;
+}
 
 // Toplu tahminde bir dosyanin sonucu: ya Tahmin ya da hata mesaji (resim okunamadi gibi).
 public sealed record TopluSonuc(string DosyaYolu, Tahmin? Tahmin, string? Hata, DateTimeOffset Zaman);

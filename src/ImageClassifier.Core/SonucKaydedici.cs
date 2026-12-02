@@ -4,7 +4,7 @@ using System.Text;
 namespace ImageClassifier.Core;
 
 // O4: tahmin sonuclarini CSV olarak kaydeder. Turkce Excel'in dogrudan acabilmesi icin: UTF-8 BOM, ';' ayirici,
-// ondalik virgul (tr-TR). Sutunlar: Dosya; Tahmin; Güven (%); her kategorinin olasiligi (%); Zaman; Hata.
+// ondalik virgul (tr-TR). Sutunlar: Dosya; Tahmin; Güven (%); Emin değil; her kategorinin olasiligi (%); Zaman; Hata.
 public static class SonucKaydedici
 {
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
@@ -15,7 +15,7 @@ public static class SonucKaydedici
         {
             using var yazici = new StreamWriter(yol, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             yazici.NewLine = "\r\n";
-            yazici.WriteLine(Satir(["Dosya", "Tahmin", "Güven (%)", .. kategoriler.Select(k => k + " (%)"), "Zaman", "Hata"]));
+            yazici.WriteLine(Satir(["Dosya", "Tahmin", "Güven (%)", "Emin değil", .. kategoriler.Select(k => k + " (%)"), "Zaman", "Hata"]));
             foreach (TopluSonuc s in sonuclar)
             {
                 IEnumerable<string> olasiliklar = kategoriler.Select(k =>
@@ -24,6 +24,7 @@ public static class SonucKaydedici
                     s.DosyaYolu,
                     s.Tahmin?.Kategori ?? "",
                     s.Tahmin is null ? "" : Yuzde(s.Tahmin.Guven),
+                    s.Tahmin is { EminDegil: true } ? "Evet" : "",
                     .. olasiliklar,
                     s.Zaman.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss", Turkce),
                     s.Hata ?? ""]));
