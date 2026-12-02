@@ -1,0 +1,9 @@
+Test resimleri: TensorFlow cicek veri setinin (flower_photos.tgz) TEST kismindan (tohum 1, %20), modelin egitimde
+GORMEDIGI resimler. Her kategoriden bir tane, kucuk dosya. Lisans: Creative Commons Attribution 2.0
+(https://creativecommons.org/licenses/by/2.0/). Dosyalar yeniden adlandirildi, icerikleri degistirilmedi.
+
+aycicegi.jpg     sunflowers/4933229561_881d4673e7_m.jpg  CC-BY by jim simonson - https://www.flickr.com/photos/rocketjim54/4933229561/
+gul.jpg          roses/9320934277_4fb95aef5d_n.jpg       CC-BY by mayeesherr. - https://www.flickr.com/photos/mayeesherr/9320934277/
+karahindiba.jpg  dandelion/2670304799_a3f2eef516_m.jpg   CC-BY by Andrey - https://www.flickr.com/photos/akras/2670304799/
+lale.jpg         tulips/12934201824_1c8b5171fb_m.jpg     CC-BY by Julie anne Johnson - https://www.flickr.com/photos/pyride/12934201824/
+papatya.jpg      daisy/3084924076_4d5c5711af_m.jpg       CC-BY by Bùi Linh Ngân - https://www.flickr.com/photos/linhngan/3084924076/
