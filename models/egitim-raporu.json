@@ -1,5 +1,5 @@
 {
-  "tarih": "2026-12-02T12:53:59.3557813+03:00",
+  "tarih": "2026-12-02T15:12:44.2389116+03:00",
   "kategoriler": [
     "Ayçiçeği",
     "Diğer",
@@ -8,25 +8,25 @@
     "Lale",
     "Papatya"
   ],
-  "egitimResmi": 3625,
-  "testResmi": 908,
+  "egitimResmi": 3993,
+  "testResmi": 999,
   "testOrani": 0.2,
   "tohum": 1,
-  "mikroDogruluk": 0.9107929515418502,
-  "makroDogruluk": 0.9085138226113476,
-  "logKayip": 0.35288452459787084,
+  "mikroDogruluk": 0.9219219219219219,
+  "makroDogruluk": 0.9140713678545863,
+  "logKayip": 0.3126813674383827,
   "siniflar": [
     {
       "kategori": "Ayçiçeği",
       "testResmi": 140,
-      "dogru": 127,
-      "duyarlilik": 0.9071428571428571
+      "dogru": 128,
+      "duyarlilik": 0.9142857142857143
     },
     {
       "kategori": "Diğer",
-      "testResmi": 173,
-      "dogru": 164,
-      "duyarlilik": 0.9479768786127167
+      "testResmi": 264,
+      "dogru": 257,
+      "duyarlilik": 0.9734848484848485
     },
     {
       "kategori": "Gül",
@@ -37,14 +37,14 @@
     {
       "kategori": "Karahindiba",
       "testResmi": 180,
-      "dogru": 169,
-      "duyarlilik": 0.9388888888888889
+      "dogru": 168,
+      "duyarlilik": 0.9333333333333333
     },
     {
       "kategori": "Lale",
       "testResmi": 160,
-      "dogru": 139,
-      "duyarlilik": 0.86875
+      "dogru": 140,
+      "duyarlilik": 0.875
     },
     {
       "kategori": "Papatya",
@@ -55,55 +55,55 @@
   ],
   "karisiklikMatrisi": [
     [
-      127,
+      128,
       0,
       3,
       2,
-      5,
+      4,
       3
     ],
     [
+      1,
+      257,
+      2,
       0,
-      164,
-      5,
-      2,
-      2,
+      4,
       0
     ],
     [
       1,
-      0,
+      3,
       113,
       0,
-      12,
+      9,
       2
     ],
     [
-      2,
-      0,
-      0,
-      169,
       3,
-      6
+      0,
+      0,
+      168,
+      2,
+      7
     ],
     [
-      5,
-      2,
-      9,
+      3,
+      4,
+      8,
       1,
-      139,
+      140,
       4
     ],
     [
       2,
       1,
       2,
-      2,
-      5,
+      3,
+      4,
       115
     ]
   ],
-  "egitimSuresiSn": 384.8512152,
+  "egitimSuresiSn": 349.3948761,
   "islemci": "AMD Athlon Silver 7120U with Radeon Graphics",
   "cekirdek": 2,
   "isletimSistemi": "Microsoft Windows 10.0.19045"
