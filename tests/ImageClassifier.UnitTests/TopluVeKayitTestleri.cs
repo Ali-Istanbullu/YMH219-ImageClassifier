@@ -29,8 +29,8 @@ public sealed class TopluVeKayitTestleri
             IReadOnlyList<TopluSonuc> sonuclar = new TopluTahminci(siniflandirici, () => SabitZaman)
                 .HepsiniTahminEt(dosyalar, new AnlikIlerleme(bildirilen), CancellationToken.None);
 
-            Assert.HasCount(6, sonuclar);
-            Assert.HasCount(6, bildirilen);
+            Assert.HasCount(TestOrtami.OrnekResimler.Length + 1, sonuclar);
+            Assert.HasCount(TestOrtami.OrnekResimler.Length + 1, bildirilen);
             TopluSonuc bozuk = sonuclar.Single(s => s.DosyaYolu.EndsWith("bozuk.JPG"));
             Assert.IsNull(bozuk.Tahmin);
             StringAssert.Contains(bozuk.Hata, "okunamadı");
@@ -65,9 +65,11 @@ public sealed class TopluVeKayitTestleri
         {
             string[] kategoriler = ["Gül", "Lale"];
             var tahmin = new Tahmin("Gül", 0.9234f, [new KategoriSkoru("Gül", 0.9234f), new KategoriSkoru("Lale", 0.0766f)]);
+            var emin = new Tahmin("Lale", 0.61f, [new KategoriSkoru("Lale", 0.61f), new KategoriSkoru("Gül", 0.39f)]);
             TopluSonuc[] sonuclar =
             [
                 new(@"C:\Resimler\gül;1.jpg", tahmin, null, SabitZaman),
+                new(@"C:\Resimler\lale.jpg", emin, null, SabitZaman),
                 new(@"C:\Resimler\""tırnak"".png", null, "Resim okunamadı", SabitZaman),
             ];
             string yol = Path.Combine(klasor, "sonuçlar.csv");
@@ -78,9 +80,10 @@ public sealed class TopluVeKayitTestleri
             CollectionAssert.AreEqual(new byte[] { 0xEF, 0xBB, 0xBF }, baytlar[..3]);
             string zaman = SabitZaman.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss");
             Assert.AreEqual(
-                "Dosya;Tahmin;Güven (%);Gül (%);Lale (%);Zaman;Hata\r\n" +
-                $"\"C:\\Resimler\\gül;1.jpg\";Gül;92,3;92,3;7,7;{zaman};\r\n" +
-                $"\"C:\\Resimler\\\"\"tırnak\"\".png\";;;;;{zaman};Resim okunamadı\r\n",
+                "Dosya;Tahmin;Güven (%);Emin değil;Gül (%);Lale (%);Zaman;Hata\r\n" +
+                $"\"C:\\Resimler\\gül;1.jpg\";Gül;92,3;;92,3;7,7;{zaman};\r\n" +
+                $"C:\\Resimler\\lale.jpg;Lale;61,0;Evet;39,0;61,0;{zaman};\r\n" +
+                $"\"C:\\Resimler\\\"\"tırnak\"\".png\";;;;;;{zaman};Resim okunamadı\r\n",
                 Encoding.UTF8.GetString(baytlar, 3, baytlar.Length - 3));
         }
         finally

@@ -95,6 +95,38 @@ public sealed class EgitimTestleri
         }
     }
 
+    // "Diger": her kategoriden en cok 8, nilufer/su zambagi tamami, haric tutulanlar hic; tekrarlanabilir.
+    [TestMethod]
+    public void DigerOku_KategoriBasinaSinir_HaricTutulanlarYok()
+    {
+        string klasor = TestOrtami.GeciciKlasor();
+        try
+        {
+            foreach ((string ad, int adet) in new[] { ("chair", 20), ("lotus", 12), ("sunflower", 5), ("Faces", 5), ("cup", 3) })
+            {
+                Directory.CreateDirectory(Path.Combine(klasor, ad));
+                for (int i = 0; i < adet; i++)
+                {
+                    File.WriteAllText(Path.Combine(klasor, ad, $"image_{i:D4}.jpg"), "");
+                }
+            }
+
+            IReadOnlyList<EtiketliResim> diger = VeriSeti.DigerOku(klasor, 1);
+
+            Assert.IsTrue(diger.All(r => r.Kategori == KategoriAdlari.Diger));
+            Assert.AreEqual(8, diger.Count(r => r.Yol.Contains("chair")));
+            Assert.AreEqual(12, diger.Count(r => r.Yol.Contains("lotus")));
+            Assert.AreEqual(3, diger.Count(r => r.Yol.Contains("cup")));
+            Assert.IsFalse(diger.Any(r => r.Yol.Contains("sunflower") || r.Yol.Contains("Faces")));
+            CollectionAssert.AreEqual(diger.ToList(), VeriSeti.DigerOku(klasor, 1).ToList());
+            Assert.ThrowsExactly<ResimHatasi>(() => VeriSeti.DigerOku(Path.Combine(klasor, "yok"), 1));
+        }
+        finally
+        {
+            TestOrtami.Sil(klasor);
+        }
+    }
+
     [TestMethod]
     public void RaporYoksaVeyaBozuksa_Null()
     {

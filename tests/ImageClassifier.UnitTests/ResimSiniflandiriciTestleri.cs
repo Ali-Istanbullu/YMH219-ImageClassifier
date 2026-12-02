@@ -14,9 +14,17 @@ public sealed class ResimSiniflandiriciTestleri
     public static void Temizle() => _siniflandirici.Dispose();
 
     [TestMethod]
-    public void Model_BesTurkceKategori()
+    public void Model_BesCicekVeDiger()
     {
-        CollectionAssert.AreEquivalent(new[] { "Papatya", "Karahindiba", "Gül", "Ayçiçeği", "Lale" }, _siniflandirici.Kategoriler.ToArray());
+        CollectionAssert.AreEquivalent(new[] { "Papatya", "Karahindiba", "Gül", "Ayçiçeği", "Lale", KategoriAdlari.Diger },
+            _siniflandirici.Kategoriler.ToArray());
+    }
+
+    [TestMethod]
+    public void EminDegil_GuvenYuzdeSeksenAltinda()
+    {
+        Assert.IsTrue(new Tahmin("Gül", 0.79f, []).EminDegil);
+        Assert.IsFalse(new Tahmin("Gül", 0.80f, []).EminDegil);
     }
 
     // Egitimde gorulmemis gercek resimler dogru kategoriye gider; skorlar olasilik (toplam 1, buyukten kucuge).
@@ -29,7 +37,7 @@ public sealed class ResimSiniflandiriciTestleri
 
             Assert.AreEqual(kategori, tahmin.Kategori, dosya);
             Assert.IsGreaterThan(0.5f, tahmin.Guven, dosya);
-            Assert.HasCount(5, tahmin.Skorlar);
+            Assert.HasCount(6, tahmin.Skorlar);
             Assert.AreEqual(1.0, tahmin.Skorlar.Sum(s => s.Olasilik), 1e-3);
             Assert.AreEqual(tahmin.Guven, tahmin.Skorlar[0].Olasilik);
             CollectionAssert.AreEqual(tahmin.Skorlar.OrderByDescending(s => s.Olasilik).ToList(), tahmin.Skorlar.ToList());

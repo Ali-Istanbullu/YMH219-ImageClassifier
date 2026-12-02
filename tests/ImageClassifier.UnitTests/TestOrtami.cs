@@ -11,7 +11,8 @@ public static class TestOrtami
     // Dosya adi -> beklenen kategori (Resimler\KAYNAKLAR.txt).
     public static readonly (string Dosya, string Kategori)[] OrnekResimler =
     [
-        ("aycicegi.jpg", "Ayçiçeği"), ("gul.jpg", "Gül"), ("karahindiba.jpg", "Karahindiba"), ("lale.jpg", "Lale"), ("papatya.jpg", "Papatya")
+        ("aycicegi.jpg", "Ayçiçeği"), ("gul.jpg", "Gül"), ("karahindiba.jpg", "Karahindiba"), ("lale.jpg", "Lale"), ("papatya.jpg", "Papatya"),
+        ("diger.jpg", "Diğer")
     ];
 
     public static string GeciciKlasor()

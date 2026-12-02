@@ -7,3 +7,7 @@ gul.jpg          roses/9320934277_4fb95aef5d_n.jpg       CC-BY by mayeesherr. - 
 karahindiba.jpg  dandelion/2670304799_a3f2eef516_m.jpg   CC-BY by Andrey - https://www.flickr.com/photos/akras/2670304799/
 lale.jpg         tulips/12934201824_1c8b5171fb_m.jpg     CC-BY by Julie anne Johnson - https://www.flickr.com/photos/pyride/12934201824/
 papatya.jpg      daisy/3084924076_4d5c5711af_m.jpg       CC-BY by Bùi Linh Ngân - https://www.flickr.com/photos/linhngan/3084924076/
+
+diger.jpg: Caltech-101 veri setinin "Diğer" sinifi TEST kismindan (cup/image_0015.jpg), egitimde gorulmedi.
+  Li, F.-F., Andreeto, M., Ranzato, M., Perona, P. (2022). Caltech 101 (1.0) [Data set]. CaltechDATA.
+  https://doi.org/10.22002/D1.20086 - Lisans: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
