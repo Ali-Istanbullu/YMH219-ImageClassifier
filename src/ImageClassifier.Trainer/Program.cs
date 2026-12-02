@@ -3,14 +3,15 @@ using ImageClassifier.Core;
 
 // ================================================================================
 //  Kullanim (repo kokunden):
-//    dotnet run --project src/ImageClassifier.Trainer -c Release -- veri\flower_photos models
-//  1. arguman: veri seti klasoru (her alt klasor bir kategori). 2. arguman: modelin yazilacagi klasor.
+//    dotnet run --project src/ImageClassifier.Trainer -c Release -- veri\flower_photos models veri\101_ObjectCategories
+//  1. arguman: cicek veri seti klasoru (her alt klasor bir kategori). 2. arguman: modelin yazilacagi klasor.
+//  3. arguman (istege bagli): Caltech-101 klasoru -> "Diğer" sinifi (VeriSeti.DigerOku).
 //  Bolme: her kategorinin %20'si test (tohum 1, tekrarlanabilir). Test resimleri egitimde kullanilmaz.
 // ================================================================================
 Console.OutputEncoding = Encoding.UTF8;
 if (args.Length < 2)
 {
-    Console.Error.WriteLine("Kullanım: ImageClassifier.Trainer <veri seti klasörü> <model klasörü>");
+    Console.Error.WriteLine("Kullanım: ImageClassifier.Trainer <çiçek veri seti klasörü> <model klasörü> [Caltech-101 klasörü]");
     return 2;
 }
 const double TestOrani = 0.2;
@@ -18,7 +19,11 @@ const int Tohum = 1;
 
 try
 {
-    IReadOnlyList<EtiketliResim> veri = VeriSeti.Oku(args[0]);
+    var veri = new List<EtiketliResim>(VeriSeti.Oku(args[0]));
+    if (args.Length >= 3)
+    {
+        veri.AddRange(VeriSeti.DigerOku(args[2], Tohum));
+    }
     (IReadOnlyList<EtiketliResim> egitim, IReadOnlyList<EtiketliResim> test) = VeriSeti.Bol(veri, TestOrani, Tohum);
     Console.WriteLine($"Veri: {veri.Count} resim, {veri.Select(r => r.Kategori).Distinct().Count()} kategori. " +
         $"Eğitim {egitim.Count}, test {test.Count}.");

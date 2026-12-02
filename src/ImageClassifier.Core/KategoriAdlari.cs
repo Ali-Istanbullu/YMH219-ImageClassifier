@@ -4,6 +4,9 @@ namespace ImageClassifier.Core;
 // Model Turkce adlarla egitilir; tahmin dogrudan Turkce ad dondurur. Tabloda olmayan klasor adi aynen kullanilir.
 public static class KategoriAdlari
 {
+    // 6. sinif: cicek olmayan ya da bu 5 cicekten biri olmayan resimler (Caltech-101'den, Ali karari 02.12).
+    public const string Diger = "Diğer";
+
     private static readonly Dictionary<string, string> Turkce = new(StringComparer.OrdinalIgnoreCase)
     {
         ["daisy"] = "Papatya",
