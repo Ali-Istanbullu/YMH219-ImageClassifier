@@ -35,10 +35,19 @@ public sealed class ResimSiniflandirici : IDisposable
         }
 
         // Ozellik adimlarinin egitilecek parametresi yok: bos veriyle "Fit" sadece semayi kurar.
-        IDataView bos = ml.Data.LoadFromEnumerable(Array.Empty<ResimGirdisi>());
-        ITransformer ozellik = OzellikHatti.Adimlar(ml).Fit(bos);
-        ITransformer hat = ozellik.Append(siniflandirici);
-        _motor = ml.Model.CreatePredictionEngine<ResimGirdisi, ResimCiktisi>(hat, ignoreMissingColumns: true);
+        // ResNet18 burada bellege yuklenir (~400-600 MB): bos bellek yetmezse anlasilir ModelHatasi.
+        try
+        {
+            IDataView bos = ml.Data.LoadFromEnumerable(Array.Empty<ResimGirdisi>());
+            ITransformer ozellik = OzellikHatti.Adimlar(ml).Fit(bos);
+            ITransformer hat = ozellik.Append(siniflandirici);
+            _motor = ml.Model.CreatePredictionEngine<ResimGirdisi, ResimCiktisi>(hat, ignoreMissingColumns: true);
+        }
+        catch (Exception hata) when (BellekYetmezligi.Mi(hata))
+        {
+            throw new ModelHatasi("Model yüklenemedi: bilgisayarda yeterli boş bellek (RAM) yok. Açık programları kapatıp " +
+                "ImageClassifier'ı yeniden açın.", hata);
+        }
 
         VBuffer<ReadOnlyMemory<char>> adlar = default;
         _motor.OutputSchema["Score"].GetSlotNames(ref adlar);
@@ -55,9 +64,16 @@ public sealed class ResimSiniflandirici : IDisposable
     {
         ResmiDogrula(resimYolu);
         float[] skorlar;
-        lock (_kilit)
+        try
         {
-            skorlar = _motor.Predict(new ResimGirdisi { Yol = Path.GetFullPath(resimYolu) }).Score;
+            lock (_kilit)
+            {
+                skorlar = _motor.Predict(new ResimGirdisi { Yol = Path.GetFullPath(resimYolu) }).Score;
+            }
+        }
+        catch (Exception hata) when (BellekYetmezligi.Mi(hata))
+        {
+            throw BellekHatasi(resimYolu, hata);
         }
         List<KategoriSkoru> liste = _kategoriler
             .Select((k, i) => new KategoriSkoru(k, skorlar[i]))
@@ -86,7 +102,17 @@ public sealed class ResimSiniflandirici : IDisposable
         {
             throw new ResimHatasi($"Resim okunamadı ya da desteklenmeyen biçim: {Path.GetFileName(yol)}", hata);
         }
+        catch (Exception hata) when (BellekYetmezligi.Mi(hata))
+        {
+            throw BellekHatasi(yol, hata);
+        }
     }
+
+    // Cok buyuk resim ya da az bos bellek: o resim tahmin edilemez, uygulama calismaya devam eder
+    // (toplu tahminde o satira hata yazilir, sonraki resme gecilir).
+    private static ResimHatasi BellekHatasi(string yol, Exception hata) =>
+        new($"Bu resim için bellek yetmedi: {Path.GetFileName(yol)} (resim çok büyük olabilir ya da boş bellek az). " +
+            "Açık programları kapatıp tekrar deneyin.", hata);
 
     internal sealed class ResimGirdisi
     {
