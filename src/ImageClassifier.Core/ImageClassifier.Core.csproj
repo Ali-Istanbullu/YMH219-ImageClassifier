@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Mantik (WinForms'u bilmez): ML.NET ile egitim hatti, siniflandirici (tahmin), toplu tahmin, CSV kaydi.
+       Resmi taniyan agir kisim (ResNet18, ONNX, 63,6 MB) NuGet paketinden gelir ve cikti klasorune DnnImageModels\
+       olarak kopyalanir; bizim egittigimiz sadece ustundeki siniflandirici (models\siniflandirici.zip, birkac KB). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ImageClassifier.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML" Version="6.0.0" />
+    <PackageReference Include="Microsoft.ML.ImageAnalytics" Version="6.0.0" />
+    <PackageReference Include="Microsoft.ML.OnnxTransformer" Version="6.0.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.DnnImageFeaturizer.ResNet18" Version="0.24.0" />
+  </ItemGroup>
+
+  <!-- Egitilmis model repoda (models\); uygulama, Trainer ve testler cikti klasorundeki models\ altindan okur. -->
+  <ItemGroup>
+    <None Include="..\..\models\*.*" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
